@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Runner - Juego de Aventura 3D</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0f1b2d 0%, #1a3658 100%);
+            color: #fff;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #canvasContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #uiOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 11;
+        }
+
+        #gameTitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            color: #4cc9f0;
+            text-shadow: 0 0 10px rgba(76, 201, 240, 0.7);
+            letter-spacing: 2px;
+        }
+
+        #gameStats {
+            display: flex;
+            gap: 25px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px 25px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(76, 201, 240, 0.3);
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #f72585;
+            text-shadow: 0 0 5px rgba(247, 37, 133, 0.7);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #a0a0a0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #controlsPanel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(76, 201, 240, 0.3);
+            width: 300px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #controlsPanel h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #4cc9f0;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #controlsPanel h3::before {
+            content: "🎮";
+            font-size: 16px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: rgba(30, 30, 50, 0.5);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .control-item:hover {
+            background: rgba(76, 201, 240, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .key {
+            background: linear-gradient(135deg, #2a2a4a 0%, #1a1a3a 100%);
+            color: #4cc9f0;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: 700;
+            font-size: 14px;
+            min-width: 40px;
+            text-align: center;
+            border: 1px solid #4cc9f0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .action {
+            font-size: 14px;
+            color: #e0e0e0;
+        }
+
+        #objectivesPanel {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(247, 37, 133, 0.3);
+            width: 280px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        #objectivesPanel h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #f72585;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #objectivesPanel h3::before {
+            content: "🎯";
+            font-size: 16px;
+        }
+
+        .objective {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: rgba(50, 30, 50, 0.5);
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .objective.completed {
+            background: rgba(30, 70, 30, 0.5);
+            border-left: 4px solid #4CAF50;
+        }
+
+        .objective.in-progress {
+            border-left: 4px solid #FF9800;
+        }
+
+        .objective-icon {
+            font-size: 18px;
+        }
+
+        .objective-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .objective-progress {
+            font-size: 12px;
+            color: #a0a0a0;
+        }
+
+        #instructions {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(15, 27, 45, 0.95) 0%, rgba(10, 18, 30, 0.98) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #instructions h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 52px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #4cc9f0, #f72585);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        #instructions p {
+            font-size: 20px;
+            margin-bottom: 15px;
+            max-width: 700px;
+            line-height: 1.6;
+            color: #a0c8e0;
+        }
+
+        #gameDescription {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            max-width: 600px;
+        }
+
+        #startButton {
+            background: linear-gradient(135deg, #4cc9f0 0%, #3a5a78 100%);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            font-size: 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 15px rgba(76, 201, 240, 0.4);
+            margin-top: 20px;
+        }
+
+        #startButton:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(76, 201, 240, 0.6);
+        }
+
+        #footer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 11;
+        }
+
+        #teamInfo {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        #teamInfo h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: #4cc9f0;
+        }
+
+        #teamInfo p {
+            font-size: 14px;
+            color: #a0a0a0;
+        }
+
+        #sceneTitle {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #f72585;
+            text-shadow: 0 0 10px rgba(247, 37, 133, 0.7);
+        }
+
+        #hud {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #crosshair {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(76, 201, 240, 0.7);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(76, 201, 240, 0.7);
+        }
+
+        #crosshair::before {
+            width: 2px;
+            height: 8px;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        #crosshair::after {
+            width: 8px;
+            height: 2px;
+            left: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        #notification {
+            position: absolute;
+            top: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 12px 25px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(76, 201, 240, 0.5);
+            color: #4cc9f0;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 12;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        #notification.show {
+            opacity: 1;
+        }
+
+        #powerUpIndicator {
+            position: absolute;
+            bottom: 200px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            color: #FFD700;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        #powerUpIndicator.show {
+            opacity: 1;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 201, 240, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 201, 240, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 201, 240, 0); }
+        }
+
+        .collectible {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .enemy {
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0px); }
+            25% { transform: translateX(2px); }
+            50% { transform: translateX(0px); }
+            75% { transform: translateX(-2px); }
+            100% { transform: translateX(0px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="canvasContainer"></div>
+        
+        <div id="uiOverlay">
+            <div id="header">
+                <div id="gameTitle">NEXUS RUNNER</div>
+                <div id="gameStats">
+                    <div class="stat">
+                        <div class="stat-value" id="scoreDisplay">0</div>
+                        <div class="stat-label">PUNTUACIÓN</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="healthDisplay">100</div>
+                        <div class="stat-label">SALUD</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="timeDisplay">120</div>
+                        <div class="stat-label">TIEMPO</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="collectiblesDisplay">0/5</div>
+                        <div class="stat-label">CRISTALES</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="controlsPanel">
+                <h3>CONTROLES</h3>
+                <div class="control-grid">
+                    <div class="control-item">
+                        <div class="key">W</div>
+                        <div class="action">Avanzar</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">A</div>
+                        <div class="action">Izquierda</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">S</div>
+                        <div class="action">Retroceder</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">D</div>
+                        <div class="action">Derecha</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">SPACE</div>
+                        <div class="action">Saltar</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">SHIFT</div>
+                        <div class="action">Correr</div>
+                    </div>
+                    <div class="control-item">
+                        <div class="key">F</div>
+                        <div class="action">Acción</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="objectivesPanel">
+                <h3>OBJETIVOS</h3>
+                <div class="objective in-progress" id="obj1">
+                    <div class="objective-icon">💎</div>
+                    <div class="objective-text">Recolectar cristales de energía (0/5)</div>
+                </div>
+                <div class="objective" id="obj2">
+                    <div class="objective-icon">⚡</div>
+                    <div class="objective-text">Activar generadores (0/3)</div>
+                </div>
+                <div class="objective" id="obj3">
+                    <div class="objective-icon">🚪</div>
+                    <div class="objective-text">Encontrar la salida</div>
+                </div>
+                <div class="objective" id="obj4">
+                    <div class="objective-icon">🏆</div>
+                    <div class="objective-text">Completar en menos de 2 minutos</div>
+                </div>
+            </div>
+            
+            <div id="hud">
+                <div id="crosshair" class="pulse"></div>
+            </div>
+            
+            <div id="notification"></div>
+            <div id="powerUpIndicator"></div>
+            
+            <div id="footer">
+                <div id="teamInfo">
+                    <h2>EQUIPO DE DESARROLLO</h2>
+                    <p>Jorge Omar Aldana Perez</p>
+                    <p>B25200467</p>
+                </div>
+                <div id="sceneTitle">NEXUS LABORATORIES</div>
+            </div>
+        </div>
+        
+        <div id="instructions">
+            <h1>NEXUS RUNNER</h1>
+            <div id="gameDescription">
+                <p>¡Bienvenido a Nexus Laboratories! Eres un explorador enviado a recuperar valiosos cristales de energía.</p>
+                <p><strong>Misión:</strong> Encuentra y recolecta 5 cristales de energía, activa 3 generadores y encuentra la salida antes de que se agote el tiempo.</p>
+                <p><strong>Cuidado:</strong> Los drones de seguridad te atacarán si te acercas demasiado. ¡Usa tu agilidad para esquivarlos!</p>
+            </div>
+            <p>Usa el ratón para mirar alrededor y las teclas WASD para moverte.</p>
+            <button id="startButton">INICIAR MISIÓN</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Variables globales del juego
+        let scene, camera, renderer, controls;
+        let character, mixer, animations = {};
+        let clock = new THREE.Clock();
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let canJump = true, isRunning = false;
+        let currentAnimation = 'idle';
+        let characterVelocity = new THREE.Vector3();
+        
+        // Variables del juego
+        let score = 0;
+        let health = 100;
+        let gameTime = 120; // 2 minutos
+        let collectiblesCollected = 0;
+        let generatorsActivated = 0;
+        let gameStarted = false;
+        let gameOver = false;
+        
+        // Arrays para objetos del juego
+        let collectibles = [];
+        let generators = [];
+        let enemies = [];
+        let powerUps = [];
+        
+        // Configuración
+        const GRAVITY = -30;
+        const JUMP_FORCE = 10;
+        const MOVE_SPEED = 5;
+        const RUN_SPEED = 8;
+
+        // Inicializar el juego después de hacer clic
+        document.getElementById('startButton').addEventListener('click', function() {
+            document.getElementById('instructions').style.display = 'none';
+            gameStarted = true;
+            init();
+            animate();
+            startGameTimer();
+            showNotification('¡Misión iniciada! Encuentra los cristales de energía.');
+        });
+
+        function init() {
+            // Configurar escena
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a121f);
+            scene.fog = new THREE.Fog(0x0a121f, 10, 100);
+            
+            // Configurar cámara
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 10);
+            
+            // Configurar renderizador
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('canvasContainer').appendChild(renderer.domElement);
+            
+            // Configurar controles de cámara
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 2, 0);
+            controls.update();
+            
+            // Crear escenario
+            createScene();
+            
+            // Crear personaje
+            createCharacter();
+            
+            // Configurar iluminación
+            setupLighting();
+            
+            // Crear objetos del juego
+            createCollectibles();
+            createGenerators();
+            createEnemies();
+            createPowerUps();
+            
+            // Configurar eventos
+            setupEventListeners();
+            
+            // Manejar redimensionamiento de ventana
+            window.addEventListener('resize', onWindowResize);
+        }
+        
+        function createScene() {
+            // Crear suelo
+            const floorGeometry = new THREE.PlaneGeometry(100, 100, 50, 50);
+            const floorMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x1e3d59
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+            
+            // Crear laberinto de paredes
+            createMaze();
+            
+            // Crear salida
+            const exitGeometry = new THREE.BoxGeometry(8, 5, 1);
+            const exitMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x4CAF50,
+                emissive: 0x1B5E20
+            });
+            const exit = new THREE.Mesh(exitGeometry, exitMaterial);
+            exit.position.set(40, 2.5, 40);
+            exit.castShadow = true;
+            scene.add(exit);
+            
+            // Añadir cielo
+            const skyGeometry = new THREE.SphereGeometry(80, 32, 32);
+            const skyMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x87CEEB,
+                side: THREE.BackSide
+            });
+            const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(sky);
+        }
+        
+        function createMaze() {
+            // Crear un laberinto simple con paredes
+            const wallGeometry = new THREE.BoxGeometry(1, 5, 1);
+            const wallMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+            
+            // Patrón de laberinto
+            const mazePattern = [
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                [0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+                [0, 1, 0, 1, 0, 1, 0, 0, 1, 0],
+                [0, 1, 0, 1, 1, 1, 0, 1, 1, 0],
+                [0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+                [0, 1, 1, 1, 1, 1, 0, 1, 1, 0],
+                [0, 1, 0, 0, 0, 1, 0, 0, 1, 0],
+                [0, 1, 1, 1, 0, 1, 1, 1, 1, 0],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+            ];
+            
+            for (let z = 0; z < mazePattern.length; z++) {
+                for (let x = 0; x < mazePattern[z].length; x++) {
+                    if (mazePattern[z][x] === 0) {
+                        const wall = new THREE.Mesh(wallGeometry, wallMaterial);
+                        wall.position.set(
+                            (x - mazePattern[z].length/2) * 8,
+                            2.5,
+                            (z - mazePattern.length/2) * 8
+                        );
+                        wall.castShadow = true;
+                        wall.receiveShadow = true;
+                        scene.add(wall);
+                    }
+                }
+            }
+        }
+        
+        function createCharacter() {
+            // Crear personaje del jugador
+            const group = new THREE.Group();
+            
+            // Torso
+            const bodyGeometry = new THREE.CylinderGeometry(0.5, 0.5, 1.5, 8);
+            const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x4682b4 });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 1.2;
+            body.castShadow = true;
+            group.add(body);
+            
+            // Cabeza
+            const headGeometry = new THREE.SphereGeometry(0.4, 16, 16);
+            const headMaterial = new THREE.MeshLambertMaterial({ color: 0xFFDBAC });
+            const head = new THREE.Mesh(headGeometry, headMaterial);
+            head.position.y = 2.3;
+            head.castShadow = true;
+            group.add(head);
+            
+            // Brazos
+            const armGeometry = new THREE.CylinderGeometry(0.15, 0.15, 1.2, 8);
+            const armMaterial = new THREE.MeshLambertMaterial({ color: 0x36648b });
+            
+            const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+            leftArm.position.set(-0.7, 1.2, 0);
+            leftArm.rotation.z = Math.PI / 6;
+            leftArm.castShadow = true;
+            group.add(leftArm);
+            
+            const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+            rightArm.position.set(0.7, 1.2, 0);
+            rightArm.rotation.z = -Math.PI / 6;
+            rightArm.castShadow = true;
+            group.add(rightArm);
+            
+            // Piernas
+            const legGeometry = new THREE.CylinderGeometry(0.2, 0.2, 1.2, 8);
+            const legMaterial = new THREE.MeshLambertMaterial({ color: 0x2f4f4f });
+            
+            const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+            leftLeg.position.set(-0.25, 0.3, 0);
+            leftLeg.castShadow = true;
+            group.add(leftLeg);
+            
+            const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+            rightLeg.position.set(0.25, 0.3, 0);
+            rightLeg.castShadow = true;
+            group.add(rightLeg);
+            
+            // Añadir el personaje a la escena
+            scene.add(group);
+            character = group;
+            character.position.set(0, 1, 0);
+            
+            // Configurar mixer para animaciones
+            mixer = new THREE.AnimationMixer(character);
+            createAnimations();
+        }
+        
+        function createAnimations() {
+            // Crear animaciones básicas
+            const idleClip = new THREE.AnimationClip('idle', 1, []);
+            const walkClip = new THREE.AnimationClip('walk', 1, []);
+            const runClip = new THREE.AnimationClip('run', 1, []);
+            const jumpClip = new THREE.AnimationClip('jump', 1, []);
+            
+            animations.idle = { clip: idleClip, action: mixer.clipAction(idleClip) };
+            animations.walk = { clip: walkClip, action: mixer.clipAction(walkClip) };
+            animations.run = { clip: runClip, action: mixer.clipAction(runClip) };
+            animations.jump = { clip: jumpClip, action: mixer.clipAction(jumpClip) };
+            
+            animations.idle.action.play();
+        }
+        
+        function createCollectibles() {
+            // Crear cristales de energía para recolectar
+            const crystalGeometry = new THREE.ConeGeometry(0.5, 1, 4);
+            const crystalMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x4cc9f0,
+                emissive: 0x1a5c7a
+            });
+            
+            const positions = [
+                [10, 1, 10],
+                [-15, 1, 15],
+                [20, 1, -10],
+                [-10, 1, -20],
+                [25, 1, 25]
+            ];
+            
+            positions.forEach((pos, index) => {
+                const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+                crystal.position.set(pos[0], pos[1], pos[2]);
+                crystal.rotation.x = Math.PI;
+                crystal.castShadow = true;
+                crystal.userData = { type: 'collectible', id: index };
+                crystal.add(new THREE.PointLight(0x4cc9f0, 0.5, 3));
+                scene.add(crystal);
+                collectibles.push(crystal);
+            });
+        }
+        
+        function createGenerators() {
+            // Crear generadores para activar
+            const generatorGeometry = new THREE.CylinderGeometry(1, 1, 2, 8);
+            const generatorMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x666666,
+                emissive: 0x333333
+            });
+            
+            const positions = [
+                [15, 1, -15],
+                [-20, 1, 0],
+                [5, 1, 20]
+            ];
+            
+            positions.forEach((pos, index) => {
+                const generator = new THREE.Mesh(generatorGeometry, generatorMaterial);
+                generator.position.set(pos[0], pos[1], pos[2]);
+                generator.castShadow = true;
+                generator.userData = { type: 'generator', id: index, activated: false };
+                scene.add(generator);
+                generators.push(generator);
+            });
+        }
+        
+        function createEnemies() {
+            // Crear drones enemigos
+            const enemyGeometry = new THREE.SphereGeometry(0.8, 8, 8);
+            const enemyMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xff4444,
+                emissive: 0x441111
+            });
+            
+            const positions = [
+                [0, 1, 30],
+                [30, 1, 0],
+                [-30, 1, -30]
+            ];
+            
+            positions.forEach((pos, index) => {
+                const enemy = new THREE.Mesh(enemyGeometry, enemyMaterial);
+                enemy.position.set(pos[0], pos[1], pos[2]);
+                enemy.castShadow = true;
+                enemy.userData = { 
+                    type: 'enemy', 
+                    id: index, 
+                    speed: 0.02,
+                    direction: new THREE.Vector3(
+                        Math.random() - 0.5,
+                        0,
+                        Math.random() - 0.5
+                    ).normalize()
+                };
+                enemy.add(new THREE.PointLight(0xff4444, 0.3, 5));
+                scene.add(enemy);
+                enemies.push(enemy);
+            });
+        }
+        
+        function createPowerUps() {
+            // Crear power-ups
+            const powerUpGeometry = new THREE.OctahedronGeometry(0.7);
+            const powerUpMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xFFD700,
+                emissive: 0x665500
+            });
+            
+            const positions = [
+                [-25, 1, 25],
+                [15, 1, -25]
+            ];
+            
+            positions.forEach((pos, index) => {
+                const powerUp = new THREE.Mesh(powerUpGeometry, powerUpMaterial);
+                powerUp.position.set(pos[0], pos[1], pos[2]);
+                powerUp.castShadow = true;
+                powerUp.userData = { type: 'powerup', id: index, effect: 'speed' };
+                powerUp.add(new THREE.PointLight(0xFFD700, 0.5, 4));
+                scene.add(powerUp);
+                powerUps.push(powerUp);
+            });
+        }
+        
+        function setupLighting() {
+            // Luz ambiental
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            // Luz direccional principal
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(10, 20, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+        }
+        
+        function setupEventListeners() {
+            // Eventos de teclado para movimiento del personaje
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+        }
+        
+        function onKeyDown(event) {
+            if (!gameStarted || gameOver) return;
+            
+            switch (event.code) {
+                case 'KeyW':
+                    moveForward = true;
+                    break;
+                case 'KeyA':
+                    moveLeft = true;
+                    break;
+                case 'KeyS':
+                    moveBackward = true;
+                    break;
+                case 'KeyD':
+                    moveRight = true;
+                    break;
+                case 'Space':
+                    if (canJump && character.position.y <= 1.1) {
+                        characterVelocity.y = JUMP_FORCE;
+                        canJump = false;
+                        setAnimation('jump');
+                    }
+                    break;
+                case 'ShiftLeft':
+                case 'ShiftRight':
+                    isRunning = true;
+                    break;
+                case 'KeyF':
+                    checkInteractions();
+                    break;
+            }
+        }
+        
+        function onKeyUp(event) {
+            switch (event.code) {
+                case 'KeyW':
+                    moveForward = false;
+                    break;
+                case 'KeyA':
+                    moveLeft = false;
+                    break;
+                case 'KeyS':
+                    moveBackward = false;
+                    break;
+                case 'KeyD':
+                    moveRight = false;
+                    break;
+                case 'ShiftLeft':
+                case 'ShiftRight':
+                    isRunning = false;
+                    break;
+            }
+        }
+        
+        function checkInteractions() {
+            // Verificar interacción con generadores
+            generators.forEach(generator => {
+                const distance = character.position.distanceTo(generator.position);
+                if (distance < 3 && !generator.userData.activated) {
+                    activateGenerator(generator);
+                }
+            });
+            
+            // Verificar si llegó a la salida
+            const exitDistance = character.position.distanceTo(new THREE.Vector3(40, 1, 40));
+            if (exitDistance < 5 && collectiblesCollected >= 5 && generatorsActivated >= 3) {
+                completeMission();
+            }
+        }
+        
+        function activateGenerator(generator) {
+            generator.userData.activated = true;
+            generator.material.emissive.setHex(0x00ff00);
+            generatorsActivated++;
+            updateObjective(2, `Activar generadores (${generatorsActivated}/3)`);
+            addScore(100);
+            showNotification(`¡Generador ${generatorsActivated}/3 activado! +100 puntos`);
+            
+            if (generatorsActivated >= 3) {
+                document.getElementById('obj2').classList.add('completed');
+                showNotification('¡Todos los generadores activados! Busca la salida.');
+            }
+        }
+        
+        function collectCrystal(crystal) {
+            // Remover cristal de la escena
+            scene.remove(crystal);
+            collectibles = collectibles.filter(c => c !== crystal);
+            
+            // Actualizar contadores
+            collectiblesCollected++;
+            updateObjective(1, `Recolectar cristales de energía (${collectiblesCollected}/5)`);
+            addScore(50);
+            showNotification(`¡Cristal de energía obtenido! +50 puntos (${collectiblesCollected}/5)`);
+            
+            if (collectiblesCollected >= 5) {
+                document.getElementById('obj1').classList.add('completed');
+                showNotification('¡Todos los cristales recolectados! Activa los generadores.');
+            }
+        }
+        
+        function collectPowerUp(powerUp) {
+            // Remover power-up de la escena
+            scene.remove(powerUp);
+            powerUps = powerUps.filter(p => p !== powerUp);
+            
+            // Aplicar efecto
+            if (powerUp.userData.effect === 'speed') {
+                MOVE_SPEED = 8;
+                RUN_SPEED = 12;
+                showNotification('¡Power-up de velocidad! Movimiento mejorado por 10 segundos.');
+                document.getElementById('powerUpIndicator').textContent = 'VELOCIDAD MEJORADA';
+                document.getElementById('powerUpIndicator').classList.add('show');
+                
+                setTimeout(() => {
+                    MOVE_SPEED = 5;
+                    RUN_SPEED = 8;
+                    document.getElementById('powerUpIndicator').classList.remove('show');
+                    showNotification('El efecto de velocidad ha terminado.');
+                }, 10000);
+            }
+            
+            addScore(25);
+        }
+        
+        function takeDamage(amount) {
+            health -= amount;
+            document.getElementById('healthDisplay').textContent = health;
+            showNotification(`¡Daño recibido! -${amount} de salud`);
+            
+            if (health <= 0) {
+                gameOver = true;
+                showNotification('¡Has sido derrotado! La misión ha fallado.');
+                setTimeout(() => {
+                    alert('Juego terminado. Puntuación final: ' + score);
+                    location.reload();
+                }, 2000);
+            }
+        }
+        
+        function addScore(points) {
+            score += points;
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+        
+        function updateObjective(index, text) {
+            const objective = document.getElementById(`obj${index}`);
+            objective.querySelector('.objective-text').textContent = text;
+            
+            if (index === 1 && collectiblesCollected >= 5) {
+                objective.classList.add('completed');
+            } else if (index === 2 && generatorsActivated >= 3) {
+                objective.classList.add('completed');
+            }
+        }
+        
+        function completeMission() {
+            gameOver = true;
+            
+            // Calcular bonificación por tiempo restante
+            const timeBonus = Math.max(0, gameTime) * 10;
+            addScore(timeBonus);
+            
+            // Verificar si completó en menos de 2 minutos
+            if (gameTime > 0) {
+                document.getElementById('obj4').classList.add('completed');
+                addScore(500); // Bonificación por completar rápido
+            }
+            
+            document.getElementById('obj3').classList.add('completed');
+            
+            showNotification('¡Misión completada! Calculando puntuación final...');
+            
+            setTimeout(() => {
+                const message = `¡Felicidades! Misión completada exitosamente.\n\n` +
+                               `Puntuación: ${score}\n` +
+                               `Cristales: ${collectiblesCollected}/5\n` +
+                               `Generadores: ${generatorsActivated}/3\n` +
+                               `Tiempo restante: ${gameTime} segundos\n` +
+                               `Bonificación por tiempo: +${timeBonus} puntos`;
+                
+                alert(message);
+                location.reload();
+            }, 3000);
+        }
+        
+        function startGameTimer() {
+            const timer = setInterval(() => {
+                if (gameOver) {
+                    clearInterval(timer);
+                    return;
+                }
+                
+                gameTime--;
+                document.getElementById('timeDisplay').textContent = gameTime;
+                
+                if (gameTime <= 0) {
+                    gameOver = true;
+                    clearInterval(timer);
+                    showNotification('¡Tiempo agotado! La misión ha fallado.');
+                    setTimeout(() => {
+                        alert('Tiempo agotado. Puntuación final: ' + score);
+                        location.reload();
+                    }, 2000);
+                } else if (gameTime <= 30) {
+                    document.getElementById('timeDisplay').style.color = '#ff4444';
+                    if (gameTime === 30) {
+                        showNotification('¡Últimos 30 segundos! Date prisa.');
+                    }
+                }
+            }, 1000);
+        }
+        
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        function setAnimation(name) {
+            if (currentAnimation === name) return;
+            
+            // Detener animación actual
+            if (animations[currentAnimation]) {
+                animations[currentAnimation].action.stop();
+            }
+            
+            // Reproducir nueva animación
+            if (animations[name]) {
+                animations[name].action.play();
+                currentAnimation = name;
+            }
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function checkCollisions(newPosition) {
+            // Colisión con límites del escenario
+            const boundary = 45;
+            
+            if (newPosition.x < -boundary) newPosition.x = -boundary;
+            if (newPosition.x > boundary) newPosition.x = boundary;
+            if (newPosition.z < -boundary) newPosition.z = -boundary;
+            if (newPosition.z > boundary) newPosition.z = boundary;
+            
+            return newPosition;
+        }
+        
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                // Movimiento simple de los enemigos
+                enemy.position.add(enemy.userData.direction.clone().multiplyScalar(enemy.userData.speed));
+                
+                // Rebotar en los límites
+                if (Math.abs(enemy.position.x) > 40 || Math.abs(enemy.position.z) > 40) {
+                    enemy.userData.direction.multiplyScalar(-1);
+                }
+                
+                // Verificar colisión con el jugador
+                const distanceToPlayer = enemy.position.distanceTo(character.position);
+                if (distanceToPlayer < 2) {
+                    takeDamage(10);
+                    // Empujar al jugador
+                    const pushDirection = character.position.clone().sub(enemy.position).normalize();
+                    character.position.add(pushDirection.multiplyScalar(3));
+                }
+            });
+        }
+        
+        function checkCollectibles() {
+            // Verificar recolección de cristales
+            collectibles.forEach(crystal => {
+                const distance = character.position.distanceTo(crystal.position);
+                if (distance < 1.5) {
+                    collectCrystal(crystal);
+                }
+            });
+            
+            // Verificar recolección de power-ups
+            powerUps.forEach(powerUp => {
+                const distance = character.position.distanceTo(powerUp.position);
+                if (distance < 1.5) {
+                    collectPowerUp(powerUp);
+                }
+            });
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (!gameStarted || gameOver) return;
+            
+            const delta = clock.getDelta();
+            
+            // Actualizar controles de cámara
+            controls.update();
+            
+            // Actualizar movimiento del personaje
+            if (character) {
+                // Aplicar gravedad
+                characterVelocity.y += GRAVITY * delta;
+                
+                // Calcular velocidad de movimiento
+                const speed = isRunning ? RUN_SPEED : MOVE_SPEED;
+                const moveX = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+                const moveZ = (moveForward ? 1 : 0) - (moveBackward ? 1 : 0);
+                
+                // Aplicar movimiento horizontal
+                character.position.x += moveX * speed * delta;
+                character.position.z += moveZ * speed * delta;
+                
+                // Aplicar movimiento vertical (gravedad y salto)
+                character.position.y += characterVelocity.y * delta;
+                
+                // Verificar colisiones con el suelo
+                if (character.position.y < 1) {
+                    character.position.y = 1;
+                    characterVelocity.y = 0;
+                    canJump = true;
+                    
+                    // Cambiar animación si estaba saltando
+                    if (currentAnimation === 'jump') {
+                        if (moveForward || moveBackward || moveLeft || moveRight) {
+                            setAnimation(isRunning ? 'run' : 'walk');
+                        } else {
+                            setAnimation('idle');
+                        }
+                    }
+                }
+                
+                // Rotar personaje según dirección de movimiento
+                if (moveForward || moveBackward || moveLeft || moveRight) {
+                    const angle = Math.atan2(moveX, moveZ);
+                    character.rotation.y = angle;
+                    
+                    // Cambiar animación según movimiento
+                    if (currentAnimation !== 'jump') {
+                        setAnimation(isRunning ? 'run' : 'walk');
+                    }
+                } else if (currentAnimation !== 'jump') {
+                    setAnimation('idle');
+                }
+                
+                // Verificar colisiones con los límites
+                character.position = checkCollisions(character.position);
+                
+                // Actualizar el target de la cámara para seguir al personaje
+                controls.target.copy(character.position);
+                controls.target.y += 2;
+            }
+            
+            // Actualizar enemigos
+            updateEnemies();
+            
+            // Verificar recolección de objetos
+            checkCollectibles();
+            
+            // Actualizar mixer de animaciones
+            if (mixer) {
+                mixer.update(delta);
+            }
+            
+            // Renderizar escena
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
